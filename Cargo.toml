@@ -14,7 +14,7 @@ exclude = [
 ]
 
 [dependencies]
-curve25519-dalek = { version = "4", default-features = false, features = ["precomputed-tables", "zeroize", "rand_core", "digest"]}
+curve25519-dalek = { version = "5.1", default-features = false, features = ["precomputed-tables", "zeroize"]}
 digest = "0.10"
 hmac = "0.12"
 rand = { version = "0.8", default-features = false }

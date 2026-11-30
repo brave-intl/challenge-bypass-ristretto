@@ -47,7 +47,7 @@ impl DLEQProof {
         D: Digest<OutputSize = U64> + Default,
         T: Rng + CryptoRng,
     {
-        let t = Scalar::random(rng);
+        let t = random_scalar(rng);
 
         let A = t * constants::RISTRETTO_BASEPOINT_POINT;
         let B = t * P;
@@ -68,7 +68,7 @@ impl DLEQProof {
         h.update(A.as_bytes());
         h.update(B.as_bytes());
 
-        let c = Scalar::from_hash(h);
+        let c = scalar_from_hash(h);
 
         let s = t - c * k.k;
 
@@ -133,7 +133,7 @@ impl DLEQProof {
         h.update(A.as_bytes());
         h.update(B.as_bytes());
 
-        let c = Scalar::from_hash(h);
+        let c = scalar_from_hash(h);
 
         if c == self.c {
             Ok(())
@@ -246,7 +246,7 @@ impl BatchDLEQProof {
         seed.copy_from_slice(&result[..32]);
 
         let mut prng: ChaChaRng = SeedableRng::from_seed(seed);
-        let c_m: Vec<Scalar> = iter::repeat_with(|| Scalar::random(&mut prng))
+        let c_m: Vec<Scalar> = iter::repeat_with(|| random_scalar(&mut prng))
             .take(blinded_tokens.len())
             .collect();
 
@@ -368,14 +368,14 @@ mod tests {
         let key1 = SigningKey::random(&mut rng);
         let key2 = SigningKey::random(&mut rng);
 
-        let P = RistrettoPoint::random(&mut rng);
+        let P = RistrettoPoint::mul_base(&random_scalar(&mut rng));
         let Q = key1.k * P;
 
         let proof = DLEQProof::_new::<Sha512, _>(&mut rng, P, Q, &key1);
 
         assert!(proof._verify::<Sha512>(P, Q, &key1.public_key).is_ok());
 
-        let P = RistrettoPoint::random(&mut rng);
+        let P = RistrettoPoint::mul_base(&random_scalar(&mut rng));
         let Q = key2.k * P;
 
         let proof = DLEQProof::_new::<Sha512, _>(&mut rng, P, Q, &key1);

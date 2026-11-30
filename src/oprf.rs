@@ -38,6 +38,22 @@ pub const SCALAR_WIDE_INPUT_LENGTH: usize = 64;
 /// Domain separation tag for the RFC 9497 hash-to-group derivation.
 pub const DST_HASH_TO_GROUP: &[u8] = b"HashToGroup-OPRFV1-\x00-ristretto255-SHA512";
 
+// dalek's Scalar::random and Scalar::from_hash take rand_core 0.10 and
+// digest 0.11 traits. These two functions do the same work for the rand 0.8
+// and digest 0.10 traits in this crate's public API, so callers keep their
+// types and every output stays the same.
+pub(crate) fn random_scalar<T: Rng + CryptoRng>(rng: &mut T) -> Scalar {
+    let mut bytes = [0u8; 64];
+    rng.fill_bytes(&mut bytes);
+    Scalar::from_bytes_mod_order_wide(&bytes)
+}
+
+pub(crate) fn scalar_from_hash<D: Digest<OutputSize = U64>>(hash: D) -> Scalar {
+    let mut bytes = [0u8; 64];
+    bytes.copy_from_slice(&hash.finalize());
+    Scalar::from_bytes_mod_order_wide(&bytes)
+}
+
 /// expand_message_xmd producing 64 bytes, per RFC 9380 (single-block form).
 fn expand_message_xmd_64_parts<D>(msg_parts: &[&[u8]], dst: &[u8]) -> [u8; 64]
 where
@@ -214,7 +230,7 @@ impl Token {
     {
         let mut seed = [0u8; 64];
         rng.fill(&mut seed);
-        let blinding_scalar = Scalar::random(rng);
+        let blinding_scalar = random_scalar(rng);
         Self::hash_from_bytes_with_blind::<D>(&seed, blinding_scalar)
     }
 
@@ -240,7 +256,7 @@ impl Token {
         D: Digest<OutputSize = U64> + Default,
         T: Rng + CryptoRng,
     {
-        let blinding_scalar = Scalar::random(rng);
+        let blinding_scalar = random_scalar(rng);
         Self::hash_from_bytes_with_blind::<D>(bytes, blinding_scalar)
     }
 
@@ -423,7 +439,7 @@ impl Drop for SigningKey {
 impl SigningKey {
     /// Generates a new random `SigningKey` using the provided random number generator.
     pub fn random<T: Rng + CryptoRng>(rng: &mut T) -> Self {
-        let k = Scalar::random(rng);
+        let k = random_scalar(rng);
         let Y = k * constants::RISTRETTO_BASEPOINT_POINT;
         SigningKey {
             k,
